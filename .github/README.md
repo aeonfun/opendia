@@ -33,6 +33,20 @@
   <sub>New to MCPs, or not technical? We recommend <a href="https://pplx.ai/leosimon">Perplexity Comet</a>.</sub>
 </p>
 
+## Sponsors
+
+<p align="center">
+  <a href="https://byteful.com/?utm_source=github&amp;utm_medium=github-sponsor&amp;utm_campaign=opendia_github_sponso"><img src="../docs/assets/sponsors/byteful.png" alt="Byteful - ethical proxies. Use code OPENDIA10 for 10% off residential proxies." width="100%" /></a>
+</p>
+
+<p align="center">
+  <a href="https://byteful.com/?utm_source=github&amp;utm_medium=github-sponsor&amp;utm_campaign=opendia_github_sponso"><strong>Byteful</strong></a> supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code <code>OPENDIA10</code>: 10% off residential proxies.
+</p>
+
+<p align="center">
+  <sub><a href="https://github.com/sponsors/aaronjmars">Become a sponsor</a></sub>
+</p>
+
 ---
 
 ## 🚀 What is OpenDia?
