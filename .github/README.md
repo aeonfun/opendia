@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../docs/assets/readme-hero.jpg" alt="OpenDia - connect your browser to AI models. The open alternative to Dia / Perplexity Comet: 18 browser tools over MCP, works on any Chromium browser and Firefox, private and local-first." width="100%" />
+  <img src="../docs/assets/readme-hero.jpg" alt="OpenDia - connect your browser to AI models. Shown as the OpenDia mark, a dashed browser window with an orange cursor, inside a white ring over a dusk sky and a sea of clouds." width="100%" />
 </p>
 
 <p align="center">
