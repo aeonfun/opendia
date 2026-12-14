@@ -18,6 +18,7 @@ let serverUrl = document.getElementById("serverUrl");
 // names and the count cannot disagree.
 const KNOWN_TOOLS = [
   "page_analyze", "page_extract_content", "element_click", "element_fill",
+  "element_upload_file",
   "element_get_state", "page_navigate", "page_wait_for", "page_scroll",
   "page_style", "tab_create", "tab_close", "tab_list", "tab_switch",
   "get_bookmarks", "add_bookmark", "get_history", "get_selected_text",

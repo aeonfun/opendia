@@ -8,6 +8,8 @@ const { exec } = require('child_process');
 // SSE transport
 const cors = require('cors');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const { spawn } = require('child_process');
 
 // Command line argument parsing
@@ -88,6 +90,66 @@ const requiresToken = enableTunnel || !isLoopbackHost(HTTP_HOST);
 const AUTH_TOKEN = requiresToken
   ? (explicitToken ?? crypto.randomBytes(24).toString('hex'))
   : null;
+
+// element_upload_file hands a local file to the page, so it is off unless the
+// user names a folder, and it can only read inside that folder. With a tunnel
+// the MCP caller may be remote, which makes the folder the whole boundary.
+const UPLOAD_DIR = resolveUploadDir(argValue('--upload-dir') ?? envValue('OPENDIA_UPLOAD_DIR'));
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+function resolveUploadDir(raw) {
+  if (raw === null) return null;
+  let dir;
+  try {
+    dir = fs.realpathSync(path.resolve(raw));
+  } catch {
+    usageError(`--upload-dir=${raw} does not exist`);
+  }
+  if (!fs.statSync(dir).isDirectory()) usageError(`--upload-dir=${raw} is not a folder`);
+  return dir;
+}
+
+// Pages often check File.type (an accept="image/*" handler, say), so send one
+// for common formats. Anything else goes as "", which browsers also do for
+// files whose type they don't know.
+const UPLOAD_MIME_TYPES = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
+  '.webp': 'image/webp', '.svg': 'image/svg+xml', '.pdf': 'application/pdf',
+  '.txt': 'text/plain', '.csv': 'text/csv', '.json': 'application/json',
+  '.zip': 'application/zip', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg',
+};
+
+// Reads file_path (relative to the upload folder, or absolute inside it) into
+// the { name, type, data } shape the extension turns into a File. realpath
+// resolves symlinks first, so a link pointing out of the folder is refused too.
+function readUploadFile(filePath) {
+  if (!UPLOAD_DIR) {
+    throw new Error('File uploads are off. Restart the server with --upload-dir=<folder> (or set OPENDIA_UPLOAD_DIR) to allow uploads from that folder.');
+  }
+  if (typeof filePath !== 'string' || filePath === '') {
+    throw new Error('file_path is required');
+  }
+  let resolved;
+  try {
+    resolved = fs.realpathSync(path.resolve(UPLOAD_DIR, filePath));
+  } catch {
+    throw new Error(`File not found: ${filePath}`);
+  }
+  const relative = path.relative(UPLOAD_DIR, resolved);
+  if (relative === '' || relative.split(path.sep)[0] === '..' || path.isAbsolute(relative)) {
+    throw new Error(`${filePath} is outside the upload folder`);
+  }
+  const stat = fs.statSync(resolved);
+  if (!stat.isFile()) throw new Error(`${filePath} is not a file`);
+  if (stat.size > MAX_UPLOAD_BYTES) {
+    throw new Error(`${filePath} is ${stat.size} bytes; the limit is ${MAX_UPLOAD_BYTES}`);
+  }
+  return {
+    name: path.basename(resolved),
+    type: UPLOAD_MIME_TYPES[path.extname(resolved).toLowerCase()] ?? '',
+    data: fs.readFileSync(resolved).toString('base64'),
+  };
+}
 
 // Kept in step with opendia-mcp/package.json by the release checklist.
 // package.json can't be required: the published package ships only server.js.
@@ -1126,6 +1188,25 @@ function getFallbackTools() {
       },
     },
     {
+      name: "element_upload_file",
+      description:
+        "📎 Upload a local file to a file input or a drag-and-drop zone. Off unless the server was started with --upload-dir=<folder>, and only reads files inside that folder. (Extension required)",
+      inputSchema: {
+        type: "object",
+        properties: {
+          element_id: {
+            type: "string",
+            description: "Element ID from page_analyze: an <input type=\"file\"> or a drop zone",
+          },
+          file_path: {
+            type: "string",
+            description: "Path of the file, relative to the upload folder",
+          },
+        },
+        required: ["element_id", "file_path"],
+      },
+    },
+    {
       name: "page_navigate",
       description:
         "🧭 Navigate to URLs with wait conditions (Extension required)",
@@ -1555,6 +1636,12 @@ async function callBrowserTool(toolName, args) {
     throw new Error(
       "Browser Extension not connected. Make sure the extension is installed and active."
     );
+  }
+
+  // The extension can't read local files, so the server sends the contents.
+  if (toolName === "element_upload_file") {
+    const { file_path, ...rest } = args;
+    args = { ...rest, file: readUploadFile(file_path) };
   }
 
   // Date.now() alone collides when two calls fire in the same millisecond

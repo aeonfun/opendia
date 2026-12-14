@@ -80,6 +80,10 @@ to talk only to each other, locally.
   logged-in sessions** — treat both as secrets, only enable the tunnel when you need
   it, and shut it down afterward. Weaknesses in how the tunnel is exposed or
   authenticated are in scope.
+- **Uploads read only from a folder you name.** `element_upload_file` is off
+  unless the server runs with `--upload-dir=<folder>`, and it refuses any path
+  that resolves outside that folder (`..`, absolute paths, symlinks). A way to
+  make it read a file from anywhere else is in scope.
 - **The WebSocket control channel is never widened.** `--http-host` moves only the
   HTTP/SSE listener; the extension channel stays on loopback regardless.
 - **The extension acts as you.** Because it uses your existing cookies, sessions,

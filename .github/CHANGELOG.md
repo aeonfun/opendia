@@ -10,6 +10,10 @@ itself rather than reconstructing it at tag time.
 
 ### Added
 
+- **`element_upload_file` tool.** Puts a local file into an `<input type="file">`
+  or drops it on a drag-and-drop zone. Off unless the server runs with
+  `--upload-dir=<folder>` (or `OPENDIA_UPLOAD_DIR`), and it only reads files
+  inside that folder, up to 10 MB.
 - **Grok Build harness + plugin.** Marketplace index at `.grok-plugin/marketplace.json` (and Claude-compatible `.claude-plugin/marketplace.json`), plugin package under `plugins/opendia/` with `.mcp.json`, skills (`opendia`, `opendia-harness`), and harness docs. README lists Grok Build under Compatible AI Clients with plugin and `config.toml` setup.
 
 ### ⚠️ Breaking

@@ -39,6 +39,8 @@ jobs:
         run: node test-connection.js
       - name: Config tests
         run: node test-config.js
+      - name: Upload tests
+        run: node test-upload.js
 
   extension:
     timeout-minutes: 15

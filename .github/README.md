@@ -240,6 +240,7 @@ matching variable, and an empty variable counts as unset.
 | `OPENDIA_HTTP_PORT` | `--http-port=` | Integer 1-65535 |
 | `OPENDIA_ENABLE_TUNNEL` | `--tunnel` | `1`, `true` or `yes` turns it on |
 | `OPENDIA_TOKEN` | `--token=` | Bearer token for tunnel mode |
+| `OPENDIA_UPLOAD_DIR` | `--upload-dir=` | Folder `element_upload_file` may read from |
 
 The browser extension finds the server by checking HTTP ports 5556-5558, 3001
 and 6001-6003. For any other HTTP port, enter it under **Custom HTTP Port** in
@@ -271,6 +272,19 @@ npx opendia --http-host=0.0.0.0      # requires a token, same as --tunnel
 ```
 
 The WebSocket extension channel always stays on loopback.
+
+### File Uploads
+`element_upload_file` puts a local file into a file input or drops it on a drop
+zone. It is off by default. To turn it on, name a folder:
+
+```bash
+npx opendia --upload-dir="$HOME/opendia-uploads"
+```
+
+The tool then takes a `file_path` relative to that folder and refuses anything
+outside it, including through `..` or symlinks. Files are limited to 10 MB. Put
+only files you're happy for the AI to send to a page in there, especially with
+`--tunnel`, where the MCP client may be remote.
 
 **Note**: For auto-tunneling to work, you need ngrok installed:
 
