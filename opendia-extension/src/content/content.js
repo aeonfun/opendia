@@ -399,11 +399,11 @@ class BrowserAutomation {
     }
 
     // Fill the value with proper event sequence
-    await this.fillWithEvents(element, value);
+    const expectedValue = await this.fillWithEvents(element, value);
 
     // Validate the fill was successful
     const actualValue = this.getElementValue(element);
-    const success = actualValue.includes(value);
+    const success = actualValue.includes(expectedValue);
 
     return {
       success,
@@ -1138,10 +1138,12 @@ class BrowserAutomation {
   }
 
   async clearElementContent(element) {
-    if (element.tagName === "INPUT" || element.tagName === "TEXTAREA") {
+    if (this.isCheckable(element)) {
+      // A checkbox's value is what the form submits, not its state.
+    } else if (element.tagName === "INPUT" || element.tagName === "TEXTAREA") {
       element.value = "";
       element.dispatchEvent(new Event("input", { bubbles: true }));
-    } else if (element.contentEditable === "true") {
+    } else if (element.isContentEditable) {
       // For contenteditable, simulate selecting all and deleting
       element.focus();
       document.execCommand("selectAll");
@@ -1151,7 +1153,38 @@ class BrowserAutomation {
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
 
+  // Returns the value getElementValue should report after a successful fill.
   async fillWithEvents(element, value) {
+    if (element.tagName === "SELECT") {
+      const options = Array.from(element.options);
+      const option =
+        options.find((o) => o.value === value) ||
+        options.find((o) => o.text.trim() === value.trim());
+      if (!option) {
+        throw new Error(`No option with value or label "${value}"`);
+      }
+      element.value = option.value;
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+      element.dispatchEvent(new Event("change", { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return option.value;
+    }
+
+    if (this.isCheckable(element)) {
+      const wanted = String(value).trim().toLowerCase();
+      if (!["true", "false"].includes(wanted)) {
+        throw new Error(
+          `Fill a ${element.type} with "true" or "false", or use element_click`
+        );
+      }
+      // click() toggles the box and fires the events frameworks listen for.
+      if (element.checked !== (wanted === "true")) {
+        element.click();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return wanted;
+    }
+
     if (element.tagName === "INPUT" || element.tagName === "TEXTAREA") {
       // Set value and fire comprehensive events
       element.value = value;
@@ -1166,7 +1199,7 @@ class BrowserAutomation {
       element.dispatchEvent(
         new KeyboardEvent("keyup", { bubbles: true, key: "End" })
       );
-    } else if (element.contentEditable === "true") {
+    } else if (element.isContentEditable) {
       // For contenteditable elements (like Twitter)
       element.textContent = value;
       element.dispatchEvent(new Event("beforeinput", { bubbles: true }));
@@ -1185,15 +1218,29 @@ class BrowserAutomation {
     }
 
     await new Promise((resolve) => setTimeout(resolve, 100));
+    return value;
   }
 
   getElementValue(element) {
-    if (element.tagName === "INPUT" || element.tagName === "TEXTAREA") {
+    if (this.isCheckable(element)) {
+      return String(element.checked);
+    } else if (
+      element.tagName === "INPUT" ||
+      element.tagName === "TEXTAREA" ||
+      element.tagName === "SELECT"
+    ) {
       return element.value;
-    } else if (element.contentEditable === "true") {
+    } else if (element.isContentEditable) {
       return element.textContent || element.innerText || "";
     }
     return "";
+  }
+
+  isCheckable(element) {
+    return (
+      element.tagName === "INPUT" &&
+      (element.type === "checkbox" || element.type === "radio")
+    );
   }
 
   // Element state detection methods
