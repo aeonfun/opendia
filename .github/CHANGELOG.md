@@ -68,6 +68,9 @@ itself rather than reconstructing it at tag time.
 
 ### Fixed
 
+- **`page_analyze` finds elements inside open shadow roots.** Inputs and
+  buttons of web components were invisible to the analysis, so the `element_*`
+  tools had no id to act on. Iframes are not covered yet.
 - **DXT settings now reach the server.** The Claude Desktop DXT passed its
   WebSocket Port, HTTP Port and Auto-Tunnel settings as env variables the server
   never read, so changing them did nothing. The server now reads
