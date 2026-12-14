@@ -93,6 +93,9 @@ class BrowserAutomation {
           // 🎯 CRITICAL: Anti-Detection Bypass Implementation
           result = await this.fillElementWithAntiDetection(data);
           break;
+        case "element_upload_file":
+          result = await this.uploadFile(data);
+          break;
         case "wait_for":
           result = await this.waitForCondition(data);
           break;
@@ -1021,6 +1024,46 @@ class BrowserAutomation {
     } else {
       return Math.ceil(JSON.stringify(content).length / 4);
     }
+  }
+
+  // `file` is { name, type, data } with base64 data, read by the server from
+  // its upload folder. A file input gets it through `files`, as if picked in
+  // the native dialog; anything else is treated as a drop zone and gets the
+  // drag events a real drop fires.
+  async uploadFile({ element_id, file }) {
+    const element = this.getElementById(element_id);
+    if (!element) {
+      throw new Error(`Element not found: ${element_id}`);
+    }
+
+    const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], file.name, { type: file.type }));
+
+    let method;
+    if (element.tagName === "INPUT" && element.type === "file") {
+      element.files = transfer.files;
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+      element.dispatchEvent(new Event("change", { bubbles: true }));
+      method = "file_input";
+    } else {
+      for (const type of ["dragenter", "dragover", "drop"]) {
+        element.dispatchEvent(
+          new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer })
+        );
+      }
+      method = "drop";
+    }
+
+    return {
+      success: true,
+      element_id,
+      element_name: this.getElementName(element),
+      file_name: file.name,
+      file_size: bytes.length,
+      file_type: file.type,
+      method,
+    };
   }
 
   async clickElement({ element_id, click_type = "left", wait_after = 500 }) {

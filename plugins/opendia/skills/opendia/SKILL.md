@@ -46,7 +46,7 @@ Use the MCP tools registered by the `opendia` server (in Grok Build they appear 
 | Area | Tools |
 |------|--------|
 | Page | `page_analyze`, `page_extract_content`, `page_navigate`, `page_wait_for`, `page_scroll`, `page_style` |
-| Elements | `element_click`, `element_fill`, `element_get_state` |
+| Elements | `element_click`, `element_fill`, `element_upload_file`, `element_get_state` |
 | Tabs | `tab_create`, `tab_close`, `tab_list`, `tab_switch` |
 | Data | `get_bookmarks`, `add_bookmark`, `get_history`, `get_selected_text`, `get_page_links` |
 

@@ -21,7 +21,8 @@ let lastKnownPorts = { websocket: 5555, http: 5556 }; // Cache for port discover
 let safetyModeEnabled = false;
 const WRITE_EDIT_TOOLS = [
   'element_click',
-  'element_fill'
+  'element_fill',
+  'element_upload_file'
 ];
 
 // Load safety mode state on startup
@@ -583,6 +584,28 @@ function getAvailableTools() {
         required: ["element_id", "value"]
       }
     },
+    {
+      name: "element_upload_file",
+      description: "📎 Upload a local file to a file input or a drag-and-drop zone. Off unless the server was started with --upload-dir=<folder>, and only reads files inside that folder.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          element_id: {
+            type: "string",
+            description: "Unique element identifier from page_analyze: an <input type=\"file\"> or a drop zone"
+          },
+          file_path: {
+            type: "string",
+            description: "Path of the file, relative to the upload folder"
+          },
+          tab_id: {
+            type: "number",
+            description: "🎯 TARGET ANY TAB: Upload in a background tab without switching. Get tab IDs from tab_list."
+          }
+        },
+        required: ["element_id", "file_path"]
+      }
+    },
     
     // Navigation Tools
     {
@@ -1066,6 +1089,9 @@ async function handleMCPRequest(message) {
         break;
       case "element_fill":
         result = await sendToContentScript('element_fill', params, params.tab_id);
+        break;
+      case "element_upload_file":
+        result = await sendToContentScript('element_upload_file', params, params.tab_id);
         break;
       case "page_navigate":
         result = await navigateToUrl(params.url, params.wait_for, params.timeout);

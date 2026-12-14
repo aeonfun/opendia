@@ -65,7 +65,7 @@ Once the extension is connected, tools include (names as registered by the serve
 | `page_analyze` | Discover interactive elements / page structure |
 | `page_extract_content` | Clean text extraction |
 | `page_navigate` / `page_wait_for` / `page_scroll` | Navigation & timing |
-| `element_click` / `element_fill` / `element_get_state` | Interaction |
+| `element_click` / `element_fill` / `element_upload_file` / `element_get_state` | Interaction |
 | `tab_create` / `tab_close` / `tab_list` / `tab_switch` | Tabs |
 | `get_bookmarks` / `add_bookmark` / `get_history` | Browser data |
 | `get_selected_text` / `get_page_links` | Selection & links |
