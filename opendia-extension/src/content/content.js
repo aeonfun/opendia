@@ -1333,6 +1333,20 @@ class BrowserAutomation {
     return element;
   }
 
+  // Like document.querySelectorAll, but also searches open shadow roots, so
+  // the inputs and buttons of web components are found. Results are in tree
+  // order, with a host's shadow content right after the host.
+  querySelectorAllDeep(selector, root = document) {
+    const results = [];
+    for (const element of root.querySelectorAll("*")) {
+      if (element.matches(selector)) results.push(element);
+      if (element.shadowRoot) {
+        results.push(...this.querySelectorAllDeep(selector, element.shadowRoot));
+      }
+    }
+    return results;
+  }
+
   getElementName(element) {
     return (
       element.getAttribute("aria-label") ||
@@ -1503,7 +1517,7 @@ class BrowserAutomation {
   }
 
   countViewportElements() {
-    const elements = document.querySelectorAll(
+    const elements = this.querySelectorAllDeep(
       "button, input, select, textarea, a[href]"
     );
     const viewportElements = Array.from(elements).filter((el) =>
@@ -1523,7 +1537,7 @@ class BrowserAutomation {
   }
 
   async quickViewportScan(intent_hint, maxResults = 3) {
-    const candidates = document.querySelectorAll(
+    const candidates = this.querySelectorAllDeep(
       'button, input, a[href], [role="button"], textarea'
     );
     const visibleElements = Array.from(candidates)
@@ -1619,7 +1633,7 @@ class BrowserAutomation {
     for (const area of focus_areas) {
       const selector = areaSelectors[area];
       if (selector) {
-        const areaElements = document.querySelectorAll(selector);
+        const areaElements = this.querySelectorAllDeep(selector);
         for (const element of Array.from(areaElements).slice(0, 5)) {
           if (this.isLikelyVisible(element)) {
             const elementId = this.registerElement(element);
@@ -1639,7 +1653,7 @@ class BrowserAutomation {
   }
 
   async fullEnhancedAnalysis(intent_hint, max_results) {
-    const relevantElements = document.querySelectorAll(`
+    const relevantElements = this.querySelectorAllDeep(`
       button, input, select, textarea, a[href],
       [role="button"], [role="textbox"], [role="searchbox"],
       [aria-label], [data-testid], [contenteditable="true"]
