@@ -1162,7 +1162,8 @@ class BrowserAutomation {
   // Returns the value getElementValue should report after a successful fill.
   async fillWithEvents(element, value) {
     if (element.tagName === "SELECT") {
-      // :disabled also covers a disabled fieldset or optgroup around it.
+      // :disabled also matches a select inside a disabled fieldset, and an
+      // option inside a disabled optgroup.
       if (element.matches(":disabled")) {
         throw new Error("The select is disabled");
       }
