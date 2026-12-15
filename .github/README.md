@@ -2,17 +2,19 @@
   <img src="../docs/assets/readme-hero.jpg" alt="OpenDia - connect your browser to AI models. Shown as the OpenDia mark, a dashed browser window with an orange cursor, inside a white ring over a dusk sky and a sea of clouds." width="100%" />
 </p>
 
+<h1 align="center">OpenDia</h1>
+
 <p align="center">
   <strong>Star us&nbsp;❤️&nbsp;→</strong>&nbsp;&nbsp;
   <a href="https://github.com/aeonfun/opendia/stargazers"><img src="../docs/assets/btn-star.svg" alt="Star OpenDia on GitHub" height="34" align="absmiddle"></a>&nbsp;&nbsp;
   <a href="https://www.npmjs.com/package/opendia"><img src="../docs/assets/btn-npm.svg" alt="opendia on npm" height="34" align="absmiddle"></a>&nbsp;&nbsp;
+  <a href="https://www.aeon.fun/products#opendia"><img src="../docs/assets/btn-site.svg" alt="OpenDia on aeon.fun" height="34" align="absmiddle"></a>&nbsp;&nbsp;
   <a href="https://x.com/aeonframework"><img src="../docs/assets/btn-x.svg" alt="@aeonframework on X" height="34" align="absmiddle"></a>
 </p>
 
 <p align="center">
-  <strong>The open alternative to Dia / Perplexity Comet.</strong><br>
-  Connect your browser to AI models - no browser switching needed.<br>
-  Works seamlessly with Chrome, Firefox, and any Chromium browser. Private, local-first &amp; MCP focused.
+  <strong>Connect your browser to AI models.</strong><br>
+  The open alternative to Dia / Perplexity Comet: Chrome, Firefox and any Chromium browser. Private, local-first &amp; MCP focused.
 </p>
 
 <div align="center">
@@ -31,22 +33,6 @@
 <p align="center">
   <sub>New to MCPs, or not technical? We recommend <a href="https://pplx.ai/leosimon">Perplexity Comet</a>.</sub>
 </p>
-
-## Sponsors
-
-<p align="center">
-  <a href="https://byteful.com/?utm_source=github&amp;utm_medium=github-sponsor&amp;utm_campaign=opendia_github_sponso"><img src="../docs/assets/sponsors/byteful.png" alt="Byteful - ethical proxies. Use code OPENDIA10 for 10% off residential proxies." width="100%" /></a>
-</p>
-
-<p align="center">
-  <a href="https://byteful.com/?utm_source=github&amp;utm_medium=github-sponsor&amp;utm_campaign=opendia_github_sponso"><strong>Byteful</strong></a> supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code <code>OPENDIA10</code>: 10% off residential proxies.
-</p>
-
-<p align="center">
-  <sub><a href="https://github.com/sponsors/aaronjmars">Become a sponsor</a></sub>
-</p>
-
----
 
 ## 🚀 What is OpenDia?
 
