@@ -387,7 +387,8 @@ class BrowserAutomation {
     }
 
     // Modern editors attach their input handler on focus, not on load.
-    if (force_focus) {
+    // The focus click would toggle a checkbox or radio, so those only focus.
+    if (force_focus && !this.isCheckable(element)) {
       await this.ensureProperFocus(element);
     } else {
       element.focus();
@@ -1144,9 +1145,14 @@ class BrowserAutomation {
       element.value = "";
       element.dispatchEvent(new Event("input", { bubbles: true }));
     } else if (element.isContentEditable) {
-      // For contenteditable, simulate selecting all and deleting
+      // Select only this element's contents: selectAll would act on whichever
+      // editor has focus, and a nested child such as a <p> cannot take focus.
       element.focus();
-      document.execCommand("selectAll");
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
       document.execCommand("delete");
       element.dispatchEvent(new Event("input", { bubbles: true }));
     }
@@ -1175,6 +1181,11 @@ class BrowserAutomation {
       if (!["true", "false"].includes(wanted)) {
         throw new Error(
           `Fill a ${element.type} with "true" or "false", or use element_click`
+        );
+      }
+      if (element.type === "radio" && wanted === "false" && element.checked) {
+        throw new Error(
+          "A checked radio cannot be unchecked; fill another radio in its group"
         );
       }
       // click() toggles the box and fires the events frameworks listen for.

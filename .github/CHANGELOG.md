@@ -79,7 +79,8 @@ itself rather than reconstructing it at tag time.
   contenteditable.** A `<select>` now takes an option value or label, a
   checkbox or radio takes `"true"` or `"false"` (it used to overwrite the input's
   `value` and report success while the box stayed unchecked), and children of
-  editable regions and `plaintext-only` fields are filled.
+  editable regions and `plaintext-only` fields are filled. A checked radio
+  can't be filled `"false"`; fill another radio in its group instead.
 - **DXT settings now reach the server.** The Claude Desktop DXT passed its
   WebSocket Port, HTTP Port and Auto-Tunnel settings as env variables the server
   never read, so changing them did nothing. The server now reads
