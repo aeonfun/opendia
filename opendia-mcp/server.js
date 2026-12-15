@@ -135,8 +135,10 @@ function readUploadFile(filePath) {
   } catch {
     throw new Error(`File not found: ${filePath}`);
   }
-  const relative = path.relative(UPLOAD_DIR, resolved);
-  if (relative === '' || relative.split(path.sep)[0] === '..' || path.isAbsolute(relative)) {
+  // A plain prefix test on the resolved path, with the separator appended so
+  // /uploads-other does not pass for /uploads.
+  const base = UPLOAD_DIR.endsWith(path.sep) ? UPLOAD_DIR : UPLOAD_DIR + path.sep;
+  if (!resolved.startsWith(base)) {
     throw new Error(`${filePath} is outside the upload folder`);
   }
   const stat = fs.statSync(resolved);

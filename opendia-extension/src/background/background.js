@@ -1289,6 +1289,11 @@ async function createTab(params) {
   } else if (url && count > 1) {
     // Batch creation with same URL repeated
     console.log(`🔄 Using repeat mode: ${count} copies of ${url}`);
+    // validateTabCreateParams already caps count at 50; check again here so the
+    // array size never rests on a check in another function.
+    if (!Number.isInteger(count) || count < 1 || count > MAX_TAB_COUNT) {
+      throw new Error(`Count must be an integer between 1 and ${MAX_TAB_COUNT}`);
+    }
     const urlArray = Array(count).fill(url);
     return await createTabsBatch(urlArray, active, wait_for, timeout, batch_settings);
   } else {
@@ -1415,15 +1420,31 @@ async function createSingleTab(url, active, wait_for, timeout) {
   };
 }
 
+const MAX_TAB_COUNT = 50;
+const MAX_BATCH_URLS = 100;
+
+// Delays come from the MCP caller; a huge value would park the worker for
+// days, so keep them to a whole number of ms within the tool schema's maximum.
+function clampDelay(value, fallback, max) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(Math.max(Math.floor(n), 0), max);
+}
+
 // Batch tab creation with performance throttling
 async function createTabsBatch(urls, active, wait_for, timeout, batch_settings = {}) {
+  if (!Array.isArray(urls) || urls.length > MAX_BATCH_URLS) {
+    throw new Error(`'urls' must be an array of at most ${MAX_BATCH_URLS} URLs`);
+  }
   console.log('🔍 createTabsBatch called with:', { urls: urls.length, batch_settings });
   
   const {
     chunk_size: requested_chunk_size = 5,
-    delay_between_chunks = 1000,
-    delay_between_tabs = 200
+    delay_between_chunks: requested_delay_between_chunks = 1000,
+    delay_between_tabs: requested_delay_between_tabs = 200
   } = batch_settings || {};
+  const delay_between_chunks = clampDelay(requested_delay_between_chunks, 1000, 5000);
+  const delay_between_tabs = clampDelay(requested_delay_between_tabs, 200, 1000);
 
   // A destructuring default only covers undefined, so an explicit 0 or a negative
   // survived and the chunk loop never advanced - an unbounded spin in the worker
