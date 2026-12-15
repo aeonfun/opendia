@@ -1162,18 +1162,39 @@ class BrowserAutomation {
   // Returns the value getElementValue should report after a successful fill.
   async fillWithEvents(element, value) {
     if (element.tagName === "SELECT") {
-      const options = Array.from(element.options);
-      const option =
-        options.find((o) => o.value === value) ||
-        options.find((o) => o.text.trim() === value.trim());
-      if (!option) {
-        throw new Error(`No option with value or label "${value}"`);
+      // :disabled also matches a select inside a disabled fieldset, and an
+      // option inside a disabled optgroup.
+      if (element.matches(":disabled")) {
+        throw new Error("The select is disabled");
       }
-      element.value = option.value;
+      const text = String(value);
+      const options = Array.from(element.options);
+      const findOption = (wanted) =>
+        options.find((o) => o.value === wanted) ||
+        options.find((o) => o.text.trim() === wanted.trim());
+      // A multi-select takes a comma-separated list, unless the whole value
+      // already names one option (a label can contain a comma).
+      const wantedList =
+        element.multiple && !findOption(text)
+          ? text.split(",").map((part) => part.trim())
+          : [text];
+      const chosen = wantedList.map((wanted) => {
+        const option = findOption(wanted);
+        if (!option) {
+          throw new Error(`No option with value or label "${wanted}"`);
+        }
+        if (option.matches(":disabled")) {
+          throw new Error(`The option "${wanted}" is disabled`);
+        }
+        return option;
+      });
+      for (const option of options) {
+        option.selected = chosen.includes(option);
+      }
       element.dispatchEvent(new Event("input", { bubbles: true }));
       element.dispatchEvent(new Event("change", { bubbles: true }));
       await new Promise((resolve) => setTimeout(resolve, 100));
-      return option.value;
+      return this.joinOptionValues(chosen);
     }
 
     if (this.isCheckable(element)) {
@@ -1235,16 +1256,23 @@ class BrowserAutomation {
   getElementValue(element) {
     if (this.isCheckable(element)) {
       return String(element.checked);
-    } else if (
-      element.tagName === "INPUT" ||
-      element.tagName === "TEXTAREA" ||
-      element.tagName === "SELECT"
-    ) {
+    } else if (element.tagName === "SELECT") {
+      return this.joinOptionValues(Array.from(element.selectedOptions));
+    } else if (element.tagName === "INPUT" || element.tagName === "TEXTAREA") {
       return element.value;
     } else if (element.isContentEditable) {
       return element.textContent || element.innerText || "";
     }
     return "";
+  }
+
+  // The options' values in document order, comma-separated.
+  joinOptionValues(options) {
+    return options
+      .slice()
+      .sort((a, b) => a.index - b.index)
+      .map((option) => option.value)
+      .join(",");
   }
 
   isCheckable(element) {

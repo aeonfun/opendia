@@ -81,6 +81,12 @@ itself rather than reconstructing it at tag time.
   `value` and report success while the box stayed unchecked), and children of
   editable regions and `plaintext-only` fields are filled. A checked radio
   can't be filled `"false"`; fill another radio in its group instead.
+- **`element_fill` refuses disabled selects and options, and fills
+  multi-selects.** A disabled select or option (including one inside a disabled
+  fieldset or optgroup) used to be set anyway; it now throws. A
+  `<select multiple>` takes a comma-separated list of option values or labels
+  and selects exactly those. A non-string value no longer crashes the select
+  fill.
 - **DXT settings now reach the server.** The Claude Desktop DXT passed its
   WebSocket Port, HTTP Port and Auto-Tunnel settings as env variables the server
   never read, so changing them did nothing. The server now reads
