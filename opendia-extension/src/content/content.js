@@ -46,6 +46,17 @@ const ANTI_DETECTION_PLATFORMS = {
   },
 };
 
+// True when hostname is domain itself or one of its subdomains. A plain
+// substring test also matched hosts like x.com.evil.example or notx.com.
+function hostMatches(hostname, domain) {
+  const host = String(hostname || "").toLowerCase().replace(/\.$/, "");
+  return host === domain || host.endsWith(`.${domain}`);
+}
+
+function isTwitterHost(hostname) {
+  return hostMatches(hostname, "twitter.com") || hostMatches(hostname, "x.com");
+}
+
 // Upper bound per element registry, so a long-lived tab can't grow it forever.
 const MAX_REGISTRY_ENTRIES = 1000;
 
@@ -193,7 +204,7 @@ class BrowserAutomation {
 
     // Check subdomain matches
     for (const [domain, config] of Object.entries(ANTI_DETECTION_PLATFORMS)) {
-      if (hostname.includes(domain) || hostname.endsWith(`.${domain}`)) {
+      if (hostMatches(hostname, domain)) {
         return config;
       }
     }
@@ -1010,7 +1021,7 @@ class BrowserAutomation {
 
   getExtractionMethod(content_type) {
     const hostname = window.location.hostname;
-    if (hostname.includes("twitter") || hostname.includes("x.com"))
+    if (isTwitterHost(hostname))
       return "twitter_patterns";
     if (hostname.includes("github")) return "github_patterns";
     if (hostname.includes("google")) return "google_patterns";
@@ -1633,7 +1644,7 @@ class BrowserAutomation {
       '[contenteditable="true"], textarea[placeholder*="post" i]'
     );
 
-    if (hostname.includes("twitter") || hostname.includes("x.com"))
+    if (isTwitterHost(hostname))
       return "social_media";
     if (hostname.includes("github")) return "code_repository";
     if (hostname.includes("google")) return "search_engine";
