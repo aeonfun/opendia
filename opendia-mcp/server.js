@@ -1176,7 +1176,8 @@ function getFallbackTools() {
           },
           value: {
             type: "string",
-            description: "Text to input",
+            description:
+              'Text to input. For a select, an option value or label. For a checkbox or radio, "true" or "false"',
           },
           clear_first: {
             type: "boolean",
