@@ -74,7 +74,12 @@ itself rather than reconstructing it at tag time.
 
 - **`page_analyze` finds elements inside open shadow roots.** Inputs and
   buttons of web components were invisible to the analysis, so the `element_*`
-  tools had no id to act on. Iframes are not covered yet.
+  tools had no id to act on.
+- **`page_analyze` and the `element_*` tools reach into iframes.** The content
+  script now runs in every frame, and calls go to the frame that owns the
+  element. Matches from an iframe name its origin, and their ids look like
+  `f12:element_3`. The extension needs the `webNavigation` permission to list
+  frames. (#114)
 - **`element_fill` handles selects, checkboxes, radios and nested
   contenteditable.** A `<select>` now takes an option value or label, a
   checkbox or radio takes `"true"` or `"false"` (it used to overwrite the input's

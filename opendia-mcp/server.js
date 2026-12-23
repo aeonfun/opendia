@@ -628,7 +628,9 @@ function formatPageAnalyzeResult(result, metadata) {
           const type = el.type || el.fp || "element";
           const readyStatus = ready ? "✅ Ready" : "⚠️ Not ready";
           const stateInfo = disabled ? " (disabled)" : "";
-          return `• ${el.name} (${type}) - Confidence: ${el.conf}% ${readyStatus}${stateInfo}\n  Element ID: ${el.id}`;
+          // Iframe content can come from another site than the page, so say which.
+          const frameInfo = el.frame ? `\n  In iframe: ${el.frame}` : "";
+          return `• ${el.name} (${type}) - Confidence: ${el.conf}% ${readyStatus}${stateInfo}\n  Element ID: ${el.id}${frameInfo}`;
         })
         .join("\n\n");
     return `${summary}\n\n${JSON.stringify(metadata, null, 2)}`;

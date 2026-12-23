@@ -21,6 +21,7 @@
     "storage",
     "bookmarks",
     "history",
+    "webNavigation",
     "<all_urls>"
   ],
   "background": {
@@ -38,6 +39,7 @@
     {
       "matches": ["<all_urls>"],
       "js": ["src/polyfill/browser-polyfill.min.js", "src/content/content.js"],
+      "all_frames": true,
       "run_at": "document_idle"
     }
   ],

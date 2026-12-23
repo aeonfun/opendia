@@ -289,7 +289,8 @@ function pingContentScript(tabId, timeoutMs) {
       reject(new Error(`Content script ping timeout after ${timeoutMs}ms`));
     }, timeoutMs);
 
-    browser.tabs.sendMessage(tabId, { action: 'ping' }, (response) => {
+    // Without a frameId every frame gets the ping and any of them could answer.
+    browser.tabs.sendMessage(tabId, { action: 'ping' }, { frameId: 0 }, (response) => {
       clearTimeout(timer);
       if (browser.runtime.lastError) {
         reject(new Error(browser.runtime.lastError.message));
@@ -329,7 +330,7 @@ async function ensureContentScriptReady(tabId, retries = 3) {
           if (browser.scripting) {
             // Chrome MV3
             await browser.scripting.executeScript({
-              target: { tabId: tabId },
+              target: { tabId: tabId, allFrames: true },
               files: ['src/content/content.js']
             });
           } else {
@@ -348,7 +349,8 @@ async function ensureContentScriptReady(tabId, retries = 3) {
             }
             
             await browser.tabs.executeScript(tabId, {
-              file: 'src/content/content.js'
+              file: 'src/content/content.js',
+              allFrames: true
             });
           }
           
@@ -1079,7 +1081,7 @@ async function handleMCPRequest(message) {
     switch (method) {
       // New automation tools with background tab support
       case "page_analyze":
-        result = await sendToContentScript('analyze', params, params.tab_id);
+        result = await analyzeTab(params);
         break;
       case "page_extract_content":
         result = await sendToContentScript('extract_content', params, params.tab_id);
@@ -1192,23 +1194,119 @@ async function resolveTargetTab(tabId = null) {
   return activeTab;
 }
 
+// Tools that take an element_id go to the frame that owns the element, all
+// others to the top frame.
 async function sendToContentScript(action, data, targetTabId = null) {
   const targetTab = await resolveTargetTab(targetTabId);
 
   // Ensure content script is available in the target tab
   await ensureContentScriptReady(targetTab.id);
-  
+
+  if (!data.element_id) {
+    return sendToFrame(targetTab.id, 0, action, data);
+  }
+
+  const { frameId, localId } = parseElementId(data.element_id);
+  const result = await sendToFrame(targetTab.id, frameId, action, { ...data, element_id: localId });
+  return { ...result, element_id: data.element_id };
+}
+
+function sendToFrame(tabId, frameId, action, data) {
   return new Promise((resolve, reject) => {
-    browser.tabs.sendMessage(targetTab.id, { action, data }, (response) => {
+    browser.tabs.sendMessage(tabId, { action, data }, { frameId }, (response) => {
       if (browser.runtime.lastError) {
-        reject(new Error(`Tab ${targetTab.id}: ${browser.runtime.lastError.message}`));
+        reject(new Error(`Tab ${tabId}: ${browser.runtime.lastError.message}`));
       } else if (response && response.success) {
         resolve(response.data);
       } else {
-        reject(new Error(`Tab ${targetTab.id}: ${response?.error || 'Unknown error'}`));
+        reject(new Error(`Tab ${tabId}: ${response?.error || 'Unknown error'}`));
       }
     });
   });
+}
+
+// Each frame's content script numbers its own elements, so ids from an iframe
+// are prefixed with the frame they belong to: "f12:element_3". Ids from the top
+// frame have no prefix.
+function qualifyElementId(frameId, localId) {
+  return frameId === 0 ? localId : `f${frameId}:${localId}`;
+}
+
+function parseElementId(elementId) {
+  const match = /^f(\d+):(.+)$/.exec(elementId);
+  return match
+    ? { frameId: Number(match[1]), localId: match[2] }
+    : { frameId: 0, localId: elementId };
+}
+
+// How long page_analyze waits for an iframe before leaving it out.
+const IFRAME_ANALYZE_TIMEOUT_MS = 3000;
+
+// Analyze the top frame and every iframe, and merge the matches best first.
+async function analyzeTab(params) {
+  const targetTab = await resolveTargetTab(params.tab_id);
+  await ensureContentScriptReady(targetTab.id);
+
+  let frames = (await browser.webNavigation.getAllFrames({ tabId: targetTab.id }))
+    // Chrome also lists prerendered pages, which the user can't see.
+    .filter((frame) => (frame.documentLifecycle ?? 'active') === 'active')
+    // Top frame first, so its result is the base and wins ties.
+    .sort((a, b) => a.frameId - b.frameId);
+
+  // Expanding quick matches only concerns the frames that own them.
+  const expanding = params.phase === 'detailed' && params.element_ids?.length > 0;
+  if (expanding) {
+    const owned = params.element_ids.map(parseElementId);
+    frames = frames
+      .map((frame) => ({
+        ...frame,
+        elementIds: owned.filter((id) => id.frameId === frame.frameId).map((id) => id.localId),
+      }))
+      .filter((frame) => frame.elementIds.length > 0);
+  }
+
+  const results = (await Promise.all(
+    frames.map((frame) => analyzeFrame(targetTab.id, frame, params))
+  )).filter(Boolean);
+
+  if (results.length === 0) {
+    throw new Error(`Tab ${targetTab.id}: Element not found: ${params.element_ids.join(', ')}`);
+  }
+  const [base, ...rest] = results;
+  if (rest.length === 0) return base;
+
+  // The caps the content script applies to a single frame.
+  const limit = params.phase === 'detailed' ? Math.min(params.max_results ?? 5, 7) : 3;
+  const elements = results
+    .flatMap((result) => result.elements)
+    .sort((a, b) => b.conf - a.conf)
+    .slice(0, limit);
+  return {
+    ...base,
+    elements,
+    ...(base.quick_matches && { quick_matches: elements }),
+  };
+}
+
+async function analyzeFrame(tabId, { frameId, url, elementIds }, params) {
+  const request = sendToFrame(tabId, frameId, 'analyze', {
+    ...params,
+    element_ids: elementIds ?? params.element_ids,
+  });
+  if (frameId === 0) return request;
+
+  // An iframe that is hung or has no content script (about:blank, error pages)
+  // must not fail the analysis of the page around it.
+  const timeout = new Promise((resolve) => setTimeout(resolve, IFRAME_ANALYZE_TIMEOUT_MS, null));
+  const result = await Promise.race([request, timeout]).catch(() => null);
+  return result && {
+    ...result,
+    elements: result.elements.map((element) => ({
+      ...element,
+      id: qualifyElementId(frameId, element.id),
+      frame: new URL(url).origin,
+    })),
+  };
 }
 
 async function navigateToUrl(url, waitFor, timeout = 10000) {
@@ -1240,7 +1338,7 @@ async function waitForElement(tabId, selector, timeout = 5000) {
           selector: selector,
           timeout: 1000
         }
-      });
+      }, { frameId: 0 });
       
       if (result.success) {
         return true;
