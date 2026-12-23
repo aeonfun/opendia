@@ -103,6 +103,9 @@ itself rather than reconstructing it at tag time.
   success when its wait condition had timed out, and the research workflow claimed
   it had bookmarked a page after the bookmark call failed. Each now surfaces the
   real error. The genuine empty cases still report normally.
+- **`page_navigate` with `wait_for` waits for the new page.** If the page being
+  left also had an element matching the selector, the call returned before the
+  new page had loaded. (#129)
 - **A dropped connection no longer executes tools anyway.** The extension's
   connection helper resolved without waiting for the socket to open and swallowed
   connection failures, so a tool call proceeded even when the server was
