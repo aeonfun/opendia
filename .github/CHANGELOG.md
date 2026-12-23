@@ -87,6 +87,10 @@ itself rather than reconstructing it at tag time.
   `<select multiple>` takes a comma-separated list of option values or labels
   and selects exactly those. A non-string value no longer crashes the select
   fill.
+- **Waiting for a `position: fixed` element works.** `element_visible` in
+  `page_wait_for`, and `wait_for` in `page_navigate` and `tab_create`, always
+  timed out on cookie banners, modals and sticky headers. They also no longer
+  match an element that is `visibility: hidden`. (#130)
 - **DXT settings now reach the server.** The Claude Desktop DXT passed its
   WebSocket Port, HTTP Port and Auto-Tunnel settings as env variables the server
   never read, so changing them did nothing. The server now reads
