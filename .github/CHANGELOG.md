@@ -96,6 +96,8 @@ itself rather than reconstructing it at tag time.
   setting, which had no effect; Safety Mode stays a toggle in the extension popup.
   The popup also gets a Custom HTTP Port field, checked first during server
   discovery, so the extension can find a server moved off the usual ports. (#85)
+- **`get_bookmarks` without a `query` counts the bookmarks.** `count` was always
+  1, the number of root nodes in the bookmark tree. (#132)
 
 - **Tools no longer report failures to the model as success.** `get_history`
   rendered a browser API failure as "No history items found", `get_selected_text`

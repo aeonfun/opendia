@@ -1736,17 +1736,28 @@ async function getBookmarks(params) {
   const { query } = params;
   
   let bookmarks;
+  let count;
   if (query) {
     bookmarks = await browser.bookmarks.search(query);
+    count = bookmarks.length;
   } else {
     bookmarks = await browser.bookmarks.getTree();
+    count = countBookmarks(bookmarks);
   }
   
   return {
     success: true,
     bookmarks,
-    count: bookmarks.length
+    count
   };
+}
+
+// Count the bookmarks in a tree, leaving out folders and Firefox's separators.
+function countBookmarks(nodes) {
+  return nodes.reduce((total, node) => {
+    if (node.children) return total + countBookmarks(node.children);
+    return node.url && node.type !== 'separator' ? total + 1 : total;
+  }, 0);
 }
 
 async function addBookmark(params) {
