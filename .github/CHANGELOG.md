@@ -90,6 +90,10 @@ itself rather than reconstructing it at tag time.
   `<select multiple>` takes a comma-separated list of option values or labels
   and selects exactly those. A non-string value no longer crashes the select
   fill.
+- **Waiting for a `position: fixed` element works.** `element_visible` in
+  `page_wait_for`, and `wait_for` in `page_navigate` and `tab_create`, always
+  timed out on cookie banners, modals and sticky headers. They also no longer
+  match an element that is `visibility: hidden`. (#130)
 - **DXT settings now reach the server.** The Claude Desktop DXT passed its
   WebSocket Port, HTTP Port and Auto-Tunnel settings as env variables the server
   never read, so changing them did nothing. The server now reads
@@ -99,6 +103,8 @@ itself rather than reconstructing it at tag time.
   setting, which had no effect; Safety Mode stays a toggle in the extension popup.
   The popup also gets a Custom HTTP Port field, checked first during server
   discovery, so the extension can find a server moved off the usual ports. (#85)
+- **`get_bookmarks` without a `query` counts the bookmarks.** `count` was always
+  1, the number of root nodes in the bookmark tree. (#132)
 
 - **Tools no longer report failures to the model as success.** `get_history`
   rendered a browser API failure as "No history items found", `get_selected_text`
@@ -114,6 +120,8 @@ itself rather than reconstructing it at tag time.
   saw only a generic "Tool call timeout" and would reasonably retry a side effect.
   Connections now resolve on open and fail loudly, and Chrome reuses a live socket
   instead of replacing the one the request arrived on.
+- **`get_history` without a `start_date` searches the whole history.** It used to
+  find only pages visited in the last 24 hours, the browser API's default. (#128)
 
 ### Removed
 
