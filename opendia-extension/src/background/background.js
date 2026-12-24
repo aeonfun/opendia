@@ -1793,12 +1793,10 @@ async function getHistory(params) {
     const searchQuery = {
       text: keywords,
       maxResults: Math.min(max_results * 3, 1000), // Over-fetch for filtering
+      // Without a startTime the browser only searches the last 24 hours
+      startTime: start_date ? new Date(start_date).getTime() : 0,
     };
 
-    // Add date range if specified
-    if (start_date) {
-      searchQuery.startTime = new Date(start_date).getTime();
-    }
     if (end_date) {
       searchQuery.endTime = new Date(end_date).getTime();
     }
