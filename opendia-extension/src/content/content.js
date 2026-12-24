@@ -1826,11 +1826,12 @@ class BrowserAutomation {
   }
 
   deduplicateElements(elements) {
+    // Focus areas overlap, so the same node can be listed twice. Two nodes with
+    // the same name are not duplicates: think of a Delete button on every row.
     const seen = new Set();
-    return elements.filter((element) => {
-      const key = element.name + element.type;
-      if (seen.has(key)) return false;
-      seen.add(key);
+    return elements.filter(({ element }) => {
+      if (seen.has(element)) return false;
+      seen.add(element);
       return true;
     });
   }
