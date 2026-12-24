@@ -81,12 +81,19 @@ itself rather than reconstructing it at tag time.
   `value` and report success while the box stayed unchecked), and children of
   editable regions and `plaintext-only` fields are filled. A checked radio
   can't be filled `"false"`; fill another radio in its group instead.
+- **`page_scroll` with `medium` scrolls half a screen.** It moved two screens,
+  further than `large` and `page`. It is also the default amount, so a plain
+  `page_scroll` skipped content. (#131)
 - **`element_fill` refuses disabled selects and options, and fills
   multi-selects.** A disabled select or option (including one inside a disabled
   fieldset or optgroup) used to be set anyway; it now throws. A
   `<select multiple>` takes a comma-separated list of option values or labels
   and selects exactly those. A non-string value no longer crashes the select
   fill.
+- **Waiting for a `position: fixed` element works.** `element_visible` in
+  `page_wait_for`, and `wait_for` in `page_navigate` and `tab_create`, always
+  timed out on cookie banners, modals and sticky headers. They also no longer
+  match an element that is `visibility: hidden`. (#130)
 - **DXT settings now reach the server.** The Claude Desktop DXT passed its
   WebSocket Port, HTTP Port and Auto-Tunnel settings as env variables the server
   never read, so changing them did nothing. The server now reads
@@ -96,6 +103,8 @@ itself rather than reconstructing it at tag time.
   setting, which had no effect; Safety Mode stays a toggle in the extension popup.
   The popup also gets a Custom HTTP Port field, checked first during server
   discovery, so the extension can find a server moved off the usual ports. (#85)
+- **`get_bookmarks` without a `query` counts the bookmarks.** `count` was always
+  1, the number of root nodes in the bookmark tree. (#132)
 
 - **Tools no longer report failures to the model as success.** `get_history`
   rendered a browser API failure as "No history items found", `get_selected_text`
@@ -114,6 +123,8 @@ itself rather than reconstructing it at tag time.
   saw only a generic "Tool call timeout" and would reasonably retry a side effect.
   Connections now resolve on open and fail loudly, and Chrome reuses a live socket
   instead of replacing the one the request arrived on.
+- **`get_history` without a `start_date` searches the whole history.** It used to
+  find only pages visited in the last 24 hours, the browser API's default. (#128)
 
 ### Removed
 
