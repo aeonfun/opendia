@@ -35,6 +35,8 @@ function testManifestStructure(browser) {
 
     results.push(check('Permissions', (manifest.permissions || []).length > 0));
     results.push(check('Content scripts', (manifest.content_scripts || []).length > 0));
+    results.push(check('Content scripts run in iframes', manifest.content_scripts?.[0]?.all_frames === true));
+    results.push(check('Can list iframes', Boolean(manifest.permissions?.includes('webNavigation'))));
 
     // The polyfill is copied from node_modules by build.js, so a missing file here
     // means the build step silently skipped it.
