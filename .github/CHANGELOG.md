@@ -81,6 +81,9 @@ itself rather than reconstructing it at tag time.
   `value` and report success while the box stayed unchecked), and children of
   editable regions and `plaintext-only` fields are filled. A checked radio
   can't be filled `"false"`; fill another radio in its group instead.
+- **`page_scroll` with `medium` scrolls half a screen.** It moved two screens,
+  further than `large` and `page`. It is also the default amount, so a plain
+  `page_scroll` skipped content. (#131)
 - **`element_fill` refuses disabled selects and options, and fills
   multi-selects.** A disabled select or option (including one inside a disabled
   fieldset or optgroup) used to be set anyway; it now throws. A
