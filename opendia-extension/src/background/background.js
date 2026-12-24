@@ -123,10 +123,7 @@ class ConnectionManager {
           tools: tools
         }));
 
-        // Setup heartbeat for persistent connections
-        if (!this.isServiceWorker) {
-          this.setupHeartbeat();
-        }
+        this.setupHeartbeat();
       };
 
       socket.onmessage = async (event) => {
@@ -206,7 +203,9 @@ class ConnectionManager {
   }
 
   setupHeartbeat() {
-    // Only maintain heartbeat in persistent background pages
+    // Chrome stops a service worker after 30s without events, which closes the
+    // socket. Messages on the socket reset that timer, the server's protocol-level
+    // pings do not, so the interval has to stay under 30s.
     this.clearHeartbeat();
     this.heartbeatInterval = setInterval(() => {
       if (this.mcpSocket?.readyState === WebSocket.OPEN) {
