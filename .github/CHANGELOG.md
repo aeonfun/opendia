@@ -84,6 +84,10 @@ itself rather than reconstructing it at tag time.
 - **`page_scroll` with `medium` scrolls half a screen.** It moved two screens,
   further than `large` and `page`. It is also the default amount, so a plain
   `page_scroll` skipped content. (#131)
+- **`page_navigate` and `tab_create` accept URLs without a scheme.** `example.com`
+  opened a missing page inside the extension and was reported as a success. It
+  now opens `https://example.com`; localhost and IP addresses open over `http`.
+  (#145)
 - **`element_fill` refuses disabled selects and options, and fills
   multi-selects.** A disabled select or option (including one inside a disabled
   fieldset or optgroup) used to be set anyway; it now throws. A
