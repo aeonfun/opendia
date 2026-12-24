@@ -111,6 +111,8 @@ itself rather than reconstructing it at tag time.
   saw only a generic "Tool call timeout" and would reasonably retry a side effect.
   Connections now resolve on open and fail loudly, and Chrome reuses a live socket
   instead of replacing the one the request arrived on.
+- **`get_history` without a `start_date` searches the whole history.** It used to
+  find only pages visited in the last 24 hours, the browser API's default. (#128)
 
 ### Removed
 
