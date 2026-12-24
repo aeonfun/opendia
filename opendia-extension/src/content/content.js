@@ -1510,8 +1510,9 @@ class BrowserAutomation {
       return `[data-testid="${element.getAttribute("data-testid")}"]`;
 
     let selector = element.tagName.toLowerCase();
-    if (element.className) {
-      selector += `.${element.className.split(" ").join(".")}`;
+    // Not className: on an SVG element that is an object, not a string.
+    if (element.classList.length > 0) {
+      selector += `.${Array.from(element.classList).join(".")}`;
     }
     return selector;
   }

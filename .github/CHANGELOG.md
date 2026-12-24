@@ -75,6 +75,9 @@ itself rather than reconstructing it at tag time.
 - **`page_analyze` finds elements inside open shadow roots.** Inputs and
   buttons of web components were invisible to the analysis, so the `element_*`
   tools had no id to act on. Iframes are not covered yet.
+- **A detailed `page_analyze` works on pages with labelled SVG icons.** One
+  visible `<svg class="…" aria-label="…">` made the whole call fail with
+  `element.className.split is not a function`. (#140)
 - **`element_fill` handles selects, checkboxes, radios and nested
   contenteditable.** A `<select>` now takes an option value or label, a
   checkbox or radio takes `"true"` or `"false"` (it used to overwrite the input's
