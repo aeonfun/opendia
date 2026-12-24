@@ -103,6 +103,9 @@ itself rather than reconstructing it at tag time.
   setting, which had no effect; Safety Mode stays a toggle in the extension popup.
   The popup also gets a Custom HTTP Port field, checked first during server
   discovery, so the extension can find a server moved off the usual ports. (#85)
+- **A second server on Windows moves to free ports.** The port check tried
+  all interfaces while the server binds `127.0.0.1`, which Windows allows side by
+  side, so a taken port looked free and startup crashed with `EADDRINUSE`. (#141)
 - **`get_bookmarks` without a `query` counts the bookmarks.** `count` was always
   1, the number of root nodes in the bookmark tree. (#132)
 
