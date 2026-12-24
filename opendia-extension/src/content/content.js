@@ -1410,7 +1410,13 @@ class BrowserAutomation {
     const conditions = {
       element_visible: () => {
         const el = document.querySelector(selector);
-        return el && el.offsetParent !== null;
+        // Not offsetParent: it is null for position: fixed elements even when
+        // they are on screen. Closed modals are often only visibility: hidden.
+        return (
+          el &&
+          el.getClientRects().length > 0 &&
+          getComputedStyle(el).visibility === "visible"
+        );
       },
       text_present: () => document.body.textContent.includes(text),
     };
