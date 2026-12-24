@@ -1102,7 +1102,9 @@ async function handleMCPRequest(message) {
         
       // Tab management tools
       case "tab_create":
-        result = await createTab(params);
+        // Not `id`: servers that don't know progress messages would take the
+        // message for the call's result.
+        result = await createTab(params, () => connectionManager.send({ type: 'progress', callId: id }));
         break;
       case "tab_close":
         result = await closeTabs(params);
@@ -1257,7 +1259,7 @@ async function waitForElement(tabId, selector, timeout = 5000) {
 }
 
 // Tab management, single and batched
-async function createTab(params) {
+async function createTab(params, onProgress) {
   const { 
     url, 
     urls, 
@@ -1285,7 +1287,7 @@ async function createTab(params) {
   if (urls && urls.length > 0) {
     // Batch creation with multiple URLs
     console.log(`🚀 Using batch mode with ${urls.length} URLs`);
-    return await createTabsBatch(urls, active, wait_for, timeout, batch_settings);
+    return await createTabsBatch(urls, active, wait_for, timeout, batch_settings, onProgress);
   } else if (url && count > 1) {
     // Batch creation with same URL repeated
     console.log(`🔄 Using repeat mode: ${count} copies of ${url}`);
@@ -1295,7 +1297,7 @@ async function createTab(params) {
       throw new Error(`Count must be an integer between 1 and ${MAX_TAB_COUNT}`);
     }
     const urlArray = Array(count).fill(url);
-    return await createTabsBatch(urlArray, active, wait_for, timeout, batch_settings);
+    return await createTabsBatch(urlArray, active, wait_for, timeout, batch_settings, onProgress);
   } else {
     // Single tab creation
     console.log(`📱 Using single tab mode for: ${url || 'about:blank'}`);
@@ -1432,7 +1434,9 @@ function clampDelay(value, fallback, max) {
 }
 
 // Batch tab creation with performance throttling
-async function createTabsBatch(urls, active, wait_for, timeout, batch_settings = {}) {
+// The server gives a call 30s, which a large batch exceeds, so onProgress runs
+// after each tab to restart that limit.
+async function createTabsBatch(urls, active, wait_for, timeout, batch_settings, onProgress) {
   if (!Array.isArray(urls) || urls.length > MAX_BATCH_URLS) {
     throw new Error(`'urls' must be an array of at most ${MAX_BATCH_URLS} URLs`);
   }
@@ -1527,6 +1531,7 @@ async function createTabsBatch(urls, active, wait_for, timeout, batch_settings =
           error: error.message
         });
       }
+      onProgress();
     }
     
     // Wait between chunks (except after last chunk)

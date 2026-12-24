@@ -103,6 +103,10 @@ itself rather than reconstructing it at tag time.
   setting, which had no effect; Safety Mode stays a toggle in the extension popup.
   The popup also gets a Custom HTTP Port field, checked first during server
   discovery, so the extension can find a server moved off the usual ports. (#85)
+- **Large `tab_create` batches no longer time out.** Opening 50 tabs takes longer
+  than the server's 30 second limit, so the call failed while the tabs kept
+  opening. The extension now reports progress after each tab, which restarts the
+  limit. (#144)
 - **`get_bookmarks` without a `query` counts the bookmarks.** `count` was always
   1, the number of root nodes in the bookmark tree. (#132)
 
