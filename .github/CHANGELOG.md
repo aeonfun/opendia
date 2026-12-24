@@ -103,6 +103,9 @@ itself rather than reconstructing it at tag time.
   setting, which had no effect; Safety Mode stays a toggle in the extension popup.
   The popup also gets a Custom HTTP Port field, checked first during server
   discovery, so the extension can find a server moved off the usual ports. (#85)
+- **`page_extract_content` with `summarize: false` returns everything.** Posts,
+  search results and articles under 1000 characters were cut to the first 500
+  characters of JSON, without saying so. (#143)
 - **`get_bookmarks` without a `query` counts the bookmarks.** `count` was always
   1, the number of root nodes in the bookmark tree. (#132)
 
