@@ -90,6 +90,14 @@ async function run() {
       srv.wsPort === 27565 && srv.httpPort === 27566, `ws=${srv.wsPort} http=${srv.httpPort}`);
   });
 
+  // --- A port taken on 127.0.0.1 is skipped (Windows lets 0.0.0.0 share it) ---
+  const taken = http.createServer();
+  await new Promise((resolve) => { taken.listen(27569, '127.0.0.1', resolve); });
+  await withServer({ args: ['--ws-port=27569', '--http-port=27573'] }, async (srv) => {
+    assert('a taken WebSocket port moves to the next free one', srv.wsPort === 27570, `ws=${srv.wsPort}`);
+  });
+  taken.close();
+
   // --- Bad env ports fail with a usage error ---
   for (const [name, value] of [['OPENDIA_WS_PORT', 'abc'], ['OPENDIA_HTTP_PORT', '70000']]) {
     const res = runSync({ [name]: value });

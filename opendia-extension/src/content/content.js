@@ -133,7 +133,13 @@ class BrowserAutomation {
           break;
         case "ping":
           // Health check for background tab content script readiness
-          result = { status: "ready", timestamp: Date.now(), url: window.location.href };
+          result = {
+            status: "ready",
+            timestamp: Date.now(),
+            url: window.location.href,
+            // Differs for every page load, so it tells one document from the next
+            document_start: performance.timeOrigin,
+          };
           break;
         default:
           throw new Error(`Unknown action: ${action}`);

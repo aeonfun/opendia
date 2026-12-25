@@ -170,14 +170,21 @@ if (HTTP_PORT > 65535) {
 }
 
 // Port conflict detection utilities
+//
+// Windows lets a socket on all interfaces share a port with one on 127.0.0.1,
+// so a port only counts as free when both can be bound.
 async function checkPortInUse(port) {
+  return !(await canListen(port)) || !(await canListen(port, '127.0.0.1'));
+}
+
+function canListen(port, host) {
   return new Promise((resolve) => {
     const server = net.createServer();
-    server.listen(port, () => {
-      server.once('close', () => resolve(false));
+    server.listen(port, host, () => {
+      server.once('close', () => resolve(true));
       server.close();
     });
-    server.on('error', () => resolve(true));
+    server.on('error', () => resolve(false));
   });
 }
 
@@ -650,28 +657,9 @@ function formatContentExtractionResult(result, metadata) {
   const method = result.method || result.extraction_method;
   const contentSummary = `Extracted ${result.content_type} content using ${method}:\n\n`;
   if (result.content) {
-    // Check if this is full content extraction (summarize=false) or summary
-    // If it's a content object with properties, show full content
-    // If it's a string or small content, it's probably summarized
-    let preview;
-    if (typeof result.content === "string") {
-      // String content - likely summarized, keep truncation
-      preview = result.content.substring(0, 500) + (result.content.length > 500 ? "..." : "");
-    } else if (result.content && typeof result.content === "object") {
-      // Object content - check if it's full content extraction
-      if (result.content.content && result.content.content.length > 1000) {
-        // This looks like full content extraction - don't truncate
-        preview = JSON.stringify(result.content, null, 2);
-      } else {
-        // Smaller content, apply truncation
-        preview = JSON.stringify(result.content, null, 2).substring(0, 500);
-      }
-    } else {
-      // Fallback
-      preview = JSON.stringify(result.content, null, 2).substring(0, 500);
-    }
-    
-    return `${contentSummary}${preview}\n\n${JSON.stringify(
+    // The extension only sends `content` for summarize:false, where the caller
+    // asked for everything, so nothing is cut here.
+    return `${contentSummary}${JSON.stringify(result.content, null, 2)}\n\n${JSON.stringify(
       metadata,
       null,
       2
@@ -1770,6 +1758,9 @@ function setupWebSocketHandlers() {
         } else if (message.type === "ping") {
           // Respond to ping with pong
           ws.send(JSON.stringify({ type: "pong", timestamp: Date.now() }));
+        } else if (message.type === "progress") {
+          // A long call is still working: give it another full timeout.
+          pendingCalls.get(message.callId)?.timeout.refresh();
         } else if (message.id) {
           // Handle tool response
           handleToolResponse(message);

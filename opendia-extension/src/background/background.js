@@ -123,10 +123,7 @@ class ConnectionManager {
           tools: tools
         }));
 
-        // Setup heartbeat for persistent connections
-        if (!this.isServiceWorker) {
-          this.setupHeartbeat();
-        }
+        this.setupHeartbeat();
       };
 
       socket.onmessage = async (event) => {
@@ -206,7 +203,9 @@ class ConnectionManager {
   }
 
   setupHeartbeat() {
-    // Only maintain heartbeat in persistent background pages
+    // Chrome stops a service worker after 30s without events, which closes the
+    // socket. Messages on the socket reset that timer, the server's protocol-level
+    // pings do not, so the interval has to stay under 30s.
     this.clearHeartbeat();
     this.heartbeatInterval = setInterval(() => {
       if (this.mcpSocket?.readyState === WebSocket.OPEN) {
@@ -1094,7 +1093,7 @@ async function handleMCPRequest(message) {
         result = await sendToContentScript('element_upload_file', params, params.tab_id);
         break;
       case "page_navigate":
-        result = await navigateToUrl(params.url, params.wait_for, params.timeout);
+        result = await navigateToUrl(toFullUrl(params.url), params.wait_for, params.timeout);
         break;
       case "page_wait_for":
         result = await sendToContentScript('wait_for', params, params.tab_id);
@@ -1102,7 +1101,9 @@ async function handleMCPRequest(message) {
         
       // Tab management tools
       case "tab_create":
-        result = await createTab(params);
+        // Not `id`: servers that don't know progress messages would take the
+        // message for the call's result.
+        result = await createTab(params, () => connectionManager.send({ type: 'progress', callId: id }));
         break;
       case "tab_close":
         result = await closeTabs(params);
@@ -1211,21 +1212,74 @@ async function sendToContentScript(action, data, targetTabId = null) {
   });
 }
 
+// The tabs API resolves a URL without a scheme against the extension itself, so
+// "example.com" would open chrome-extension://<id>/example.com. Complete it the
+// way the address bar does: https, or http for localhost and IP addresses.
+function toFullUrl(url) {
+  const trimmed = url.trim();
+  // Also matches "localhost:3000", which Chrome completes with http itself.
+  if (/^[a-z][a-z\d+.-]*:/i.test(trimmed)) return trimmed;
+  if (/^[/?#.]/.test(trimmed)) {
+    throw new Error(`Not a full URL: ${url}`);
+  }
+  const usesHttp = /^(localhost|\d+(\.\d+){3}|\[[\da-f:.]+\])(?=[:/?#]|$)/i.test(trimmed);
+  return `${usesHttp ? 'http' : 'https'}://${trimmed}`;
+}
+
 async function navigateToUrl(url, waitFor, timeout = 10000) {
   const activeTab = await resolveTargetTab();
+
+  // The old page keeps answering until the new one replaces it, and it may well
+  // contain the element too. A jump to an anchor stays in the same document.
+  const oldDocumentStart = waitFor && !isAnchorNavigation(activeTab.url, url)
+    ? await getDocumentStart(activeTab.id)
+    : null;
 
   await browser.tabs.update(activeTab.id, { url });
   
   // If waitFor is specified, wait for the element to appear
   if (waitFor) {
+    const deadline = Date.now() + timeout;
     try {
-      await waitForElement(activeTab.id, waitFor, timeout);
+      if (oldDocumentStart !== null) {
+        await waitForNewDocument(activeTab.id, oldDocumentStart, deadline);
+      }
+      await waitForElement(activeTab.id, waitFor, deadline - Date.now());
     } catch (error) {
       return { success: true, tabId: activeTab.id, warning: `Navigation completed but wait condition failed: ${error.message}` };
     }
   }
   
   return { success: true, tabId: activeTab.id, url: url };
+}
+
+function isAnchorNavigation(currentUrl, newUrl) {
+  try {
+    const current = new URL(currentUrl);
+    const next = new URL(newUrl);
+    if (!next.hash) return false;
+    current.hash = '';
+    next.hash = '';
+    return current.href === next.href;
+  } catch (error) {
+    return false; // not a full URL
+  }
+}
+
+// When the tab's current document started loading, or null if its content script
+// doesn't answer (a restricted page, or a page that is still loading).
+async function getDocumentStart(tabId) {
+  const response = await pingContentScript(tabId, 1000).catch(() => null);
+  return response?.data?.document_start ?? null;
+}
+
+async function waitForNewDocument(tabId, oldDocumentStart, deadline) {
+  while (Date.now() < deadline) {
+    const documentStart = await getDocumentStart(tabId);
+    if (documentStart !== null && documentStart !== oldDocumentStart) return;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error('Timeout waiting for the new page to load');
 }
 
 async function waitForElement(tabId, selector, timeout = 5000) {
@@ -1257,7 +1311,7 @@ async function waitForElement(tabId, selector, timeout = 5000) {
 }
 
 // Tab management, single and batched
-async function createTab(params) {
+async function createTab(params, onProgress) {
   const { 
     url, 
     urls, 
@@ -1285,7 +1339,7 @@ async function createTab(params) {
   if (urls && urls.length > 0) {
     // Batch creation with multiple URLs
     console.log(`🚀 Using batch mode with ${urls.length} URLs`);
-    return await createTabsBatch(urls, active, wait_for, timeout, batch_settings);
+    return await createTabsBatch(urls, active, wait_for, timeout, batch_settings, onProgress);
   } else if (url && count > 1) {
     // Batch creation with same URL repeated
     console.log(`🔄 Using repeat mode: ${count} copies of ${url}`);
@@ -1295,7 +1349,7 @@ async function createTab(params) {
       throw new Error(`Count must be an integer between 1 and ${MAX_TAB_COUNT}`);
     }
     const urlArray = Array(count).fill(url);
-    return await createTabsBatch(urlArray, active, wait_for, timeout, batch_settings);
+    return await createTabsBatch(urlArray, active, wait_for, timeout, batch_settings, onProgress);
   } else {
     // Single tab creation
     console.log(`📱 Using single tab mode for: ${url || 'about:blank'}`);
@@ -1353,7 +1407,7 @@ function validateTabCreateParams(params) {
 async function createSingleTab(url, active, wait_for, timeout) {
   const createProperties = { active };
   if (url) {
-    createProperties.url = url;
+    createProperties.url = toFullUrl(url);
   }
   
   console.log(`🔍 Creating single tab with properties:`, createProperties);
@@ -1432,7 +1486,9 @@ function clampDelay(value, fallback, max) {
 }
 
 // Batch tab creation with performance throttling
-async function createTabsBatch(urls, active, wait_for, timeout, batch_settings = {}) {
+// The server gives a call 30s, which a large batch exceeds, so onProgress runs
+// after each tab to restart that limit.
+async function createTabsBatch(urls, active, wait_for, timeout, batch_settings, onProgress) {
   if (!Array.isArray(urls) || urls.length > MAX_BATCH_URLS) {
     throw new Error(`'urls' must be an array of at most ${MAX_BATCH_URLS} URLs`);
   }
@@ -1492,7 +1548,7 @@ async function createTabsBatch(urls, active, wait_for, timeout, batch_settings =
         const shouldActivate = active && isLastTab;
         
         const tab = await browser.tabs.create({
-          url: url,
+          url: toFullUrl(url),
           active: shouldActivate
         });
         
@@ -1527,6 +1583,7 @@ async function createTabsBatch(urls, active, wait_for, timeout, batch_settings =
           error: error.message
         });
       }
+      onProgress();
     }
     
     // Wait between chunks (except after last chunk)
