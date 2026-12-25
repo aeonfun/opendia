@@ -1093,7 +1093,7 @@ async function handleMCPRequest(message) {
         result = await sendToContentScript('element_upload_file', params, params.tab_id);
         break;
       case "page_navigate":
-        result = await navigateToUrl(params.url, params.wait_for, params.timeout);
+        result = await navigateToUrl(toFullUrl(params.url), params.wait_for, params.timeout);
         break;
       case "page_wait_for":
         result = await sendToContentScript('wait_for', params, params.tab_id);
@@ -1208,6 +1208,20 @@ async function sendToContentScript(action, data, targetTabId = null) {
       }
     });
   });
+}
+
+// The tabs API resolves a URL without a scheme against the extension itself, so
+// "example.com" would open chrome-extension://<id>/example.com. Complete it the
+// way the address bar does: https, or http for localhost and IP addresses.
+function toFullUrl(url) {
+  const trimmed = url.trim();
+  // Also matches "localhost:3000", which Chrome completes with http itself.
+  if (/^[a-z][a-z\d+.-]*:/i.test(trimmed)) return trimmed;
+  if (/^[/?#.]/.test(trimmed)) {
+    throw new Error(`Not a full URL: ${url}`);
+  }
+  const usesHttp = /^(localhost|\d+(\.\d+){3}|\[[\da-f:.]+\])(?=[:/?#]|$)/i.test(trimmed);
+  return `${usesHttp ? 'http' : 'https'}://${trimmed}`;
 }
 
 async function navigateToUrl(url, waitFor, timeout = 10000) {
@@ -1391,7 +1405,7 @@ function validateTabCreateParams(params) {
 async function createSingleTab(url, active, wait_for, timeout) {
   const createProperties = { active };
   if (url) {
-    createProperties.url = url;
+    createProperties.url = toFullUrl(url);
   }
   
   console.log(`🔍 Creating single tab with properties:`, createProperties);
@@ -1530,7 +1544,7 @@ async function createTabsBatch(urls, active, wait_for, timeout, batch_settings =
         const shouldActivate = active && isLastTab;
         
         const tab = await browser.tabs.create({
-          url: url,
+          url: toFullUrl(url),
           active: shouldActivate
         });
         
