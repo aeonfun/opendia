@@ -84,6 +84,10 @@ itself rather than reconstructing it at tag time.
 - **`page_scroll` with `medium` scrolls half a screen.** It moved two screens,
   further than `large` and `page`. It is also the default amount, so a plain
   `page_scroll` skipped content. (#131)
+- **`page_navigate` and `tab_create` accept URLs without a scheme.** `example.com`
+  opened a missing page inside the extension and was reported as a success. It
+  now opens `https://example.com`; localhost and IP addresses open over `http`.
+  (#145)
 - **`element_fill` refuses disabled selects and options, and fills
   multi-selects.** A disabled select or option (including one inside a disabled
   fieldset or optgroup) used to be set anyway; it now throws. A
@@ -107,6 +111,9 @@ itself rather than reconstructing it at tag time.
   than the server's 30 second limit, so the call failed while the tabs kept
   opening. The extension now reports progress after each tab, which restarts the
   limit. (#144)
+- **A second server on Windows moves to free ports.** The port check tried
+  all interfaces while the server binds `127.0.0.1`, which Windows allows side by
+  side, so a taken port looked free and startup crashed with `EADDRINUSE`. (#141)
 - **`get_bookmarks` without a `query` counts the bookmarks.** `count` was always
   1, the number of root nodes in the bookmark tree. (#132)
 
@@ -116,6 +123,9 @@ itself rather than reconstructing it at tag time.
   success when its wait condition had timed out, and the research workflow claimed
   it had bookmarked a page after the bookmark call failed. Each now surfaces the
   real error. The genuine empty cases still report normally.
+- **`page_navigate` with `wait_for` waits for the new page.** If the page being
+  left also had an element matching the selector, the call returned before the
+  new page had loaded. (#129)
 - **A dropped connection no longer executes tools anyway.** The extension's
   connection helper resolved without waiting for the socket to open and swallowed
   connection failures, so a tool call proceeded even when the server was
@@ -124,6 +134,10 @@ itself rather than reconstructing it at tag time.
   saw only a generic "Tool call timeout" and would reasonably retry a side effect.
   Connections now resolve on open and fail loudly, and Chrome reuses a live socket
   instead of replacing the one the request arrived on.
+- **The Chrome extension stays connected when idle.** Chrome stopped its service
+  worker after 30 seconds without a tool call, and nothing reconnected it, so
+  every later call failed with "Browser Extension not connected". It now sends
+  the same heartbeat as the Firefox extension. (#139)
 - **`get_history` without a `start_date` searches the whole history.** It used to
   find only pages visited in the last 24 hours, the browser API's default. (#128)
 
