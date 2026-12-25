@@ -72,6 +72,9 @@ itself rather than reconstructing it at tag time.
 
 ### Fixed
 
+- **A detailed `page_analyze` lists every element that shares a name.** Of several
+  "Delete" buttons, or several inputs without a name of their own, only the first
+  was returned, so the others had no id to act on. (#142)
 - **`page_analyze` finds elements inside open shadow roots.** Inputs and
   buttons of web components were invisible to the analysis, so the `element_*`
   tools had no id to act on. Iframes are not covered yet.
