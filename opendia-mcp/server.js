@@ -1758,6 +1758,9 @@ function setupWebSocketHandlers() {
         } else if (message.type === "ping") {
           // Respond to ping with pong
           ws.send(JSON.stringify({ type: "pong", timestamp: Date.now() }));
+        } else if (message.type === "progress") {
+          // A long call is still working: give it another full timeout.
+          pendingCalls.get(message.callId)?.timeout.refresh();
         } else if (message.id) {
           // Handle tool response
           handleToolResponse(message);
