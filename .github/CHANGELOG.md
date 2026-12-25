@@ -116,6 +116,9 @@ itself rather than reconstructing it at tag time.
   success when its wait condition had timed out, and the research workflow claimed
   it had bookmarked a page after the bookmark call failed. Each now surfaces the
   real error. The genuine empty cases still report normally.
+- **`page_navigate` with `wait_for` waits for the new page.** If the page being
+  left also had an element matching the selector, the call returned before the
+  new page had loaded. (#129)
 - **A dropped connection no longer executes tools anyway.** The extension's
   connection helper resolved without waiting for the socket to open and swallowed
   connection failures, so a tool call proceeded even when the server was
@@ -124,6 +127,10 @@ itself rather than reconstructing it at tag time.
   saw only a generic "Tool call timeout" and would reasonably retry a side effect.
   Connections now resolve on open and fail loudly, and Chrome reuses a live socket
   instead of replacing the one the request arrived on.
+- **The Chrome extension stays connected when idle.** Chrome stopped its service
+  worker after 30 seconds without a tool call, and nothing reconnected it, so
+  every later call failed with "Browser Extension not connected". It now sends
+  the same heartbeat as the Firefox extension. (#139)
 - **`get_history` without a `start_date` searches the whole history.** It used to
   find only pages visited in the last 24 hours, the browser API's default. (#128)
 
