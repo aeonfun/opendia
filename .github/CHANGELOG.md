@@ -110,6 +110,9 @@ itself rather than reconstructing it at tag time.
 - **A second server on Windows moves to free ports.** The port check tried
   all interfaces while the server binds `127.0.0.1`, which Windows allows side by
   side, so a taken port looked free and startup crashed with `EADDRINUSE`. (#141)
+- **`page_extract_content` with `summarize: false` returns everything.** Posts,
+  search results and articles under 1000 characters were cut to the first 500
+  characters of JSON, without saying so. (#143)
 - **`get_bookmarks` without a `query` counts the bookmarks.** `count` was always
   1, the number of root nodes in the bookmark tree. (#132)
 
