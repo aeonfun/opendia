@@ -21,7 +21,8 @@ const { assert, state } = makeAsserter();
 
 // Loads the real background.js under stubbed extension globals. `storage` seeds
 // browser.storage.local and `probed` collects every URL discovery fetches.
-function loadBackground(wsPort, httpPort, { storage = {}, probed = [] } = {}) {
+// `globals` adds to the sandbox, e.g. importScripts to look like a service worker.
+function loadBackground(wsPort, httpPort, { storage = {}, probed = [], globals = {} } = {}) {
   const answerPort = storage.customHttpPort ?? 5556;
   const manifest = { manifest_version: 2, applications: { gecko: { id: 'opendia@test' } } };
   const sandbox = {
@@ -45,6 +46,7 @@ function loadBackground(wsPort, httpPort, { storage = {}, probed = [] } = {}) {
       };
     },
     chrome: undefined,
+    ...globals,
   };
   sandbox.globalThis = sandbox;
   sandbox.browser = {
@@ -98,6 +100,14 @@ async function run() {
       `attempts=${cm.reconnectAttempts}`);
     assert('stale close did not arm a reconnect', cm.reconnectTimer === null,
       cm.reconnectTimer === null ? '' : 'ARMED');
+
+    // --- Chrome's service worker needs the heartbeat to stay alive ---
+    const cmWorker = loadBackground(wsPort, httpPort, { globals: { importScripts: () => {} } });
+    await cmWorker.connect();
+    await sleep(400);
+    assert('service worker installs a heartbeat',
+      cmWorker.isServiceWorker && cmWorker.heartbeatInterval !== null);
+    cmWorker.clearHeartbeat();
 
     // --- One attempt increment per real failure, not two ---
     srv.kill();

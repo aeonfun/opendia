@@ -170,14 +170,21 @@ if (HTTP_PORT > 65535) {
 }
 
 // Port conflict detection utilities
+//
+// Windows lets a socket on all interfaces share a port with one on 127.0.0.1,
+// so a port only counts as free when both can be bound.
 async function checkPortInUse(port) {
+  return !(await canListen(port)) || !(await canListen(port, '127.0.0.1'));
+}
+
+function canListen(port, host) {
   return new Promise((resolve) => {
     const server = net.createServer();
-    server.listen(port, () => {
-      server.once('close', () => resolve(false));
+    server.listen(port, host, () => {
+      server.once('close', () => resolve(true));
       server.close();
     });
-    server.on('error', () => resolve(true));
+    server.on('error', () => resolve(false));
   });
 }
 
