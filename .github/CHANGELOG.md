@@ -78,6 +78,9 @@ itself rather than reconstructing it at tag time.
 - **`page_analyze` finds elements inside open shadow roots.** Inputs and
   buttons of web components were invisible to the analysis, so the `element_*`
   tools had no id to act on. Iframes are not covered yet.
+- **A detailed `page_analyze` works on pages with labelled SVG icons.** One
+  visible `<svg class="…" aria-label="…">` made the whole call fail with
+  `element.className.split is not a function`. (#140)
 - **`element_fill` handles selects, checkboxes, radios and nested
   contenteditable.** A `<select>` now takes an option value or label, a
   checkbox or radio takes `"true"` or `"false"` (it used to overwrite the input's
@@ -110,9 +113,16 @@ itself rather than reconstructing it at tag time.
   setting, which had no effect; Safety Mode stays a toggle in the extension popup.
   The popup also gets a Custom HTTP Port field, checked first during server
   discovery, so the extension can find a server moved off the usual ports. (#85)
+- **Large `tab_create` batches no longer time out.** Opening 50 tabs takes longer
+  than the server's 30 second limit, so the call failed while the tabs kept
+  opening. The extension now reports progress after each tab, which restarts the
+  limit. (#144)
 - **A second server on Windows moves to free ports.** The port check tried
   all interfaces while the server binds `127.0.0.1`, which Windows allows side by
   side, so a taken port looked free and startup crashed with `EADDRINUSE`. (#141)
+- **`page_extract_content` with `summarize: false` returns everything.** Posts,
+  search results and articles under 1000 characters were cut to the first 500
+  characters of JSON, without saying so. (#143)
 - **`get_bookmarks` without a `query` counts the bookmarks.** `count` was always
   1, the number of root nodes in the bookmark tree. (#132)
 
