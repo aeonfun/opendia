@@ -105,6 +105,18 @@ async function run() {
     assert('identical re-register does not re-notify', notes().length === 1,
       `${notes().length} total`);
 
+    // --- summarize:false content is passed on uncut ---
+    const content = Array.from({ length: 20 }, (_, i) => ({ index: i + 1, text: `post ${i + 1} `.repeat(10) }));
+    ws.on('message', (data) => {
+      const { id } = JSON.parse(data);
+      ws.send(JSON.stringify({ id, result: { content, content_type: 'posts', method: 'semantic_extraction' } }));
+    });
+    send({ jsonrpc: '2.0', id: 4, method: 'tools/call',
+      params: { name: 'page_extract_content', arguments: { content_type: 'posts', summarize: false } } });
+    await sleep(300);
+    assert('page_extract_content returns the full content',
+      resultFor(4)?.content?.[0]?.text.includes(JSON.stringify(content, null, 2)));
+
     // --- disconnect reverts the list, so notify again ---
     ws.close();
     await sleep(700);

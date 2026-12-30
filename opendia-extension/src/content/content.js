@@ -133,7 +133,13 @@ class BrowserAutomation {
           break;
         case "ping":
           // Health check for background tab content script readiness
-          result = { status: "ready", timestamp: Date.now(), url: window.location.href };
+          result = {
+            status: "ready",
+            timestamp: Date.now(),
+            url: window.location.href,
+            // Differs for every page load, so it tells one document from the next
+            document_start: performance.timeOrigin,
+          };
           break;
         default:
           throw new Error(`Unknown action: ${action}`);
@@ -1410,7 +1416,13 @@ class BrowserAutomation {
     const conditions = {
       element_visible: () => {
         const el = document.querySelector(selector);
-        return el && el.offsetParent !== null;
+        // Not offsetParent: it is null for position: fixed elements even when
+        // they are on screen. Closed modals are often only visibility: hidden.
+        return (
+          el &&
+          el.getClientRects().length > 0 &&
+          getComputedStyle(el).visibility === "visible"
+        );
       },
       text_present: () => document.body.textContent.includes(text),
     };
@@ -1504,8 +1516,9 @@ class BrowserAutomation {
       return `[data-testid="${element.getAttribute("data-testid")}"]`;
 
     let selector = element.tagName.toLowerCase();
-    if (element.className) {
-      selector += `.${element.className.split(" ").join(".")}`;
+    // Not className: on an SVG element that is an object, not a string.
+    if (element.classList.length > 0) {
+      selector += `.${Array.from(element.classList).join(".")}`;
     }
     return selector;
   }
@@ -1820,11 +1833,12 @@ class BrowserAutomation {
   }
 
   deduplicateElements(elements) {
+    // Focus areas overlap, so the same node can be listed twice. Two nodes with
+    // the same name are not duplicates: think of a Delete button on every row.
     const seen = new Set();
-    return elements.filter((element) => {
-      const key = element.name + element.type;
-      if (seen.has(key)) return false;
-      seen.add(key);
+    return elements.filter(({ element }) => {
+      if (seen.has(element)) return false;
+      seen.add(element);
       return true;
     });
   }
@@ -1974,7 +1988,7 @@ class BrowserAutomation {
             scrollAmount = Math.min(200, window.innerHeight * 0.25);
             break;
           case 'medium':
-            scrollAmount = Math.min(2000, window.innerHeight * 2.0);
+            scrollAmount = Math.min(500, window.innerHeight * 0.5);
             break;
           case 'large':
             scrollAmount = Math.min(800, window.innerHeight * 0.8);
@@ -1983,7 +1997,7 @@ class BrowserAutomation {
             scrollAmount = window.innerHeight * 0.9; // Slightly less than full page for overlap
             break;
           default:
-            scrollAmount = Math.min(2000, window.innerHeight * 2.0);
+            scrollAmount = Math.min(500, window.innerHeight * 0.5);
         }
       }
 

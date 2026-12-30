@@ -72,6 +72,9 @@ itself rather than reconstructing it at tag time.
 
 ### Fixed
 
+- **A detailed `page_analyze` lists every element that shares a name.** Of several
+  "Delete" buttons, or several inputs without a name of their own, only the first
+  was returned, so the others had no id to act on. (#142)
 - **`page_analyze` finds elements inside open shadow roots.** Inputs and
   buttons of web components were invisible to the analysis, so the `element_*`
   tools had no id to act on.
@@ -80,18 +83,32 @@ itself rather than reconstructing it at tag time.
   element. Matches from an iframe name its origin, and their ids look like
   `f12:element_3`. The extension needs the `webNavigation` permission to list
   frames. (#114)
+- **A detailed `page_analyze` works on pages with labelled SVG icons.** One
+  visible `<svg class="…" aria-label="…">` made the whole call fail with
+  `element.className.split is not a function`. (#140)
 - **`element_fill` handles selects, checkboxes, radios and nested
   contenteditable.** A `<select>` now takes an option value or label, a
   checkbox or radio takes `"true"` or `"false"` (it used to overwrite the input's
   `value` and report success while the box stayed unchecked), and children of
   editable regions and `plaintext-only` fields are filled. A checked radio
   can't be filled `"false"`; fill another radio in its group instead.
+- **`page_scroll` with `medium` scrolls half a screen.** It moved two screens,
+  further than `large` and `page`. It is also the default amount, so a plain
+  `page_scroll` skipped content. (#131)
+- **`page_navigate` and `tab_create` accept URLs without a scheme.** `example.com`
+  opened a missing page inside the extension and was reported as a success. It
+  now opens `https://example.com`; localhost and IP addresses open over `http`.
+  (#145)
 - **`element_fill` refuses disabled selects and options, and fills
   multi-selects.** A disabled select or option (including one inside a disabled
   fieldset or optgroup) used to be set anyway; it now throws. A
   `<select multiple>` takes a comma-separated list of option values or labels
   and selects exactly those. A non-string value no longer crashes the select
   fill.
+- **Waiting for a `position: fixed` element works.** `element_visible` in
+  `page_wait_for`, and `wait_for` in `page_navigate` and `tab_create`, always
+  timed out on cookie banners, modals and sticky headers. They also no longer
+  match an element that is `visibility: hidden`. (#130)
 - **DXT settings now reach the server.** The Claude Desktop DXT passed its
   WebSocket Port, HTTP Port and Auto-Tunnel settings as env variables the server
   never read, so changing them did nothing. The server now reads
@@ -101,6 +118,18 @@ itself rather than reconstructing it at tag time.
   setting, which had no effect; Safety Mode stays a toggle in the extension popup.
   The popup also gets a Custom HTTP Port field, checked first during server
   discovery, so the extension can find a server moved off the usual ports. (#85)
+- **Large `tab_create` batches no longer time out.** Opening 50 tabs takes longer
+  than the server's 30 second limit, so the call failed while the tabs kept
+  opening. The extension now reports progress after each tab, which restarts the
+  limit. (#144)
+- **A second server on Windows moves to free ports.** The port check tried
+  all interfaces while the server binds `127.0.0.1`, which Windows allows side by
+  side, so a taken port looked free and startup crashed with `EADDRINUSE`. (#141)
+- **`page_extract_content` with `summarize: false` returns everything.** Posts,
+  search results and articles under 1000 characters were cut to the first 500
+  characters of JSON, without saying so. (#143)
+- **`get_bookmarks` without a `query` counts the bookmarks.** `count` was always
+  1, the number of root nodes in the bookmark tree. (#132)
 
 - **Tools no longer report failures to the model as success.** `get_history`
   rendered a browser API failure as "No history items found", `get_selected_text`
@@ -108,6 +137,9 @@ itself rather than reconstructing it at tag time.
   success when its wait condition had timed out, and the research workflow claimed
   it had bookmarked a page after the bookmark call failed. Each now surfaces the
   real error. The genuine empty cases still report normally.
+- **`page_navigate` with `wait_for` waits for the new page.** If the page being
+  left also had an element matching the selector, the call returned before the
+  new page had loaded. (#129)
 - **A dropped connection no longer executes tools anyway.** The extension's
   connection helper resolved without waiting for the socket to open and swallowed
   connection failures, so a tool call proceeded even when the server was
@@ -116,6 +148,12 @@ itself rather than reconstructing it at tag time.
   saw only a generic "Tool call timeout" and would reasonably retry a side effect.
   Connections now resolve on open and fail loudly, and Chrome reuses a live socket
   instead of replacing the one the request arrived on.
+- **The Chrome extension stays connected when idle.** Chrome stopped its service
+  worker after 30 seconds without a tool call, and nothing reconnected it, so
+  every later call failed with "Browser Extension not connected". It now sends
+  the same heartbeat as the Firefox extension. (#139)
+- **`get_history` without a `start_date` searches the whole history.** It used to
+  find only pages visited in the last 24 hours, the browser API's default. (#128)
 
 ### Removed
 
