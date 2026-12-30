@@ -1243,7 +1243,29 @@ function parseElementId(elementId) {
 // How long page_analyze waits for an iframe before leaving it out.
 const IFRAME_ANALYZE_TIMEOUT_MS = 3000;
 
-// Analyze the top frame and every iframe, and merge the matches best first.
+// How many matches one iframe can add to a page_analyze result.
+const MAX_MATCHES_PER_IFRAME = 2;
+
+// An iframe controls the text its matches are scored on, so confidence alone
+// can't decide between frames: more than half of the slots are reserved for the
+// page's own matches, which are also listed first. The best of the remaining
+// matches fill the other slots.
+function mergeMatches(pageMatches, iframeMatches, limit) {
+  const reserved = pageMatches.slice(0, Math.ceil(limit / 2));
+  const others = [
+    ...pageMatches.slice(reserved.length),
+    ...iframeMatches.flatMap((matches) => matches.slice(0, MAX_MATCHES_PER_IFRAME)),
+  ]
+    .sort((a, b) => b.conf - a.conf)
+    .slice(0, limit - reserved.length);
+  return [
+    ...reserved,
+    ...others.filter((match) => !match.frame),
+    ...others.filter((match) => match.frame),
+  ];
+}
+
+// Analyze the top frame and every iframe, and merge the matches.
 async function analyzeTab(params) {
   const targetTab = await resolveTargetTab(params.tab_id);
   await ensureContentScriptReady(targetTab.id);
@@ -1251,7 +1273,7 @@ async function analyzeTab(params) {
   let frames = (await browser.webNavigation.getAllFrames({ tabId: targetTab.id }))
     // Chrome also lists prerendered pages, which the user can't see.
     .filter((frame) => (frame.documentLifecycle ?? 'active') === 'active')
-    // Top frame first, so its result is the base and wins ties.
+    // Top frame first, so its result is the base.
     .sort((a, b) => a.frameId - b.frameId);
 
   // Expanding quick matches only concerns the frames that own them.
@@ -1278,10 +1300,9 @@ async function analyzeTab(params) {
 
   // The caps the content script applies to a single frame.
   const limit = params.phase === 'detailed' ? Math.min(params.max_results ?? 5, 7) : 3;
-  const elements = results
-    .flatMap((result) => result.elements)
-    .sort((a, b) => b.conf - a.conf)
-    .slice(0, limit);
+  const elements = expanding
+    ? results.flatMap((result) => result.elements).slice(0, limit)
+    : mergeMatches(base.elements, rest.map((result) => result.elements), limit);
   return {
     ...base,
     elements,

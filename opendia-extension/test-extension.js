@@ -2,6 +2,7 @@
 // Every check is an assertion: a failing probe fails the process, so CI gates on it.
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 
 // Prints "  <label>: Yes/No" and returns the boolean, so callers can fold results.
 function check(label, ok) {
@@ -114,6 +115,25 @@ function testScript(browser, { label, relPath, probes }) {
   }
 }
 
+// Runs mergeMatches from the built background script on its own.
+function testIframeMatches(browser) {
+  console.log(`\n🔍 Testing ${browser} iframe matches...`);
+
+  const script = fs.readFileSync(`dist/${browser}/src/background/background.js`, 'utf8');
+  const source = script.match(/const MAX_MATCHES_PER_IFRAME[\s\S]*?\r?\n}/)[0];
+  const mergeMatches = vm.runInNewContext(`${source}; mergeMatches`);
+
+  const matches = (conf, frame) => [1, 2, 3, 4, 5].map((n) => ({ id: `${frame ?? 'page'}${n}`, conf, frame }));
+  const ids = (page, iframes, limit) => mergeMatches(page, iframes, limit).map((match) => match.id).join(' ');
+  const ad = matches(100, 'ad');
+
+  return [
+    check('Page keeps most slots in discover', ids(matches(50), [ad], 3) === 'page1 page2 ad1'),
+    check('Page keeps most slots in detailed', ids(matches(50), [ad], 5) === 'page1 page2 page3 ad1 ad2'),
+    check('One iframe adds at most two matches', ids([], [ad], 5) === 'ad1 ad2'),
+  ].every(Boolean);
+}
+
 function runAllTests() {
   console.log('🚀 Testing cross-browser extension compatibility...\n');
 
@@ -131,6 +151,9 @@ function runAllTests() {
       if (!testScript(browser, scriptTest)) {
         allPassed = false;
       }
+    }
+    if (!testIframeMatches(browser)) {
+      allPassed = false;
     }
   }
 
