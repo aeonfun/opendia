@@ -77,7 +77,12 @@ itself rather than reconstructing it at tag time.
   was returned, so the others had no id to act on. (#142)
 - **`page_analyze` finds elements inside open shadow roots.** Inputs and
   buttons of web components were invisible to the analysis, so the `element_*`
-  tools had no id to act on. Iframes are not covered yet.
+  tools had no id to act on.
+- **`page_analyze` and the `element_*` tools reach into iframes.** The content
+  script now runs in every frame, and calls go to the frame that owns the
+  element. Matches from an iframe name its origin, and their ids look like
+  `f12:element_3`. The extension needs the `webNavigation` permission to list
+  frames. (#114)
 - **A detailed `page_analyze` works on pages with labelled SVG icons.** One
   visible `<svg class="…" aria-label="…">` made the whole call fail with
   `element.className.split is not a function`. (#140)

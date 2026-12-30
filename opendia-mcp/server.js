@@ -618,6 +618,12 @@ function formatToolResult(toolName, result) {
   }
 }
 
+// Element names are page text. On one line, a name can't pass for one of the
+// lines written here.
+function toOneLine(text) {
+  return text.replace(/\s+/g, " ").trim();
+}
+
 function formatPageAnalyzeResult(result, metadata) {
   if (result.elements && result.elements.length > 0) {
     const platformInfo = result.summary?.anti_detection_platform
@@ -635,7 +641,10 @@ function formatPageAnalyzeResult(result, metadata) {
           const type = el.type || el.fp || "element";
           const readyStatus = ready ? "✅ Ready" : "⚠️ Not ready";
           const stateInfo = disabled ? " (disabled)" : "";
-          return `• ${el.name} (${type}) - Confidence: ${el.conf}% ${readyStatus}${stateInfo}\n  Element ID: ${el.id}`;
+          // Iframe content can come from another site than the page, so say which,
+          // before the name, which the iframe chooses.
+          const frameInfo = el.frame ? `In iframe ${el.frame}: ` : "";
+          return `• ${frameInfo}${toOneLine(el.name)} (${type}) - Confidence: ${el.conf}% ${readyStatus}${stateInfo}\n  Element ID: ${el.id}`;
         })
         .join("\n\n");
     return `${summary}\n\n${JSON.stringify(metadata, null, 2)}`;
@@ -725,7 +734,7 @@ function formatContentSummary(summary, contentType) {
 function formatElementClickResult(result, metadata) {
   return (
     `✅ Successfully clicked element: ${
-      result.element_name || result.element_id
+      toOneLine(result.element_name || result.element_id)
     }\n` +
     `Click type: ${result.click_type || "left"}\n\n${JSON.stringify(
       metadata,
@@ -751,7 +760,7 @@ function formatElementFillResult(result, metadata) {
   let fillResult = `${successIcon} Element fill ${
     result.success ? "completed" : "failed"
   } using ${methodDisplay}\n`;
-  fillResult += `📝 Target: ${result.element_name || result.element_id}\n`;
+  fillResult += `📝 Target: ${toOneLine(result.element_name || result.element_id)}\n`;
   fillResult += `💬 Input: "${result.value}"\n`;
 
   if (result.actual_value) {
@@ -1011,7 +1020,7 @@ ${JSON.stringify(metadata, null, 2)}`;
 }
 
 function formatElementStateResult(result, metadata) {
-  const element = result.element_name || result.element_id || 'Unknown element';
+  const element = toOneLine(result.element_name || result.element_id || 'Unknown element');
   const state = result.state || {};
   
   let summary = `🔍 Element State: ${element}

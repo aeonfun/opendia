@@ -15,7 +15,8 @@
     "storage",
     "scripting",
     "bookmarks",
-    "history"
+    "history",
+    "webNavigation"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -32,6 +33,7 @@
     {
       "matches": ["<all_urls>"],
       "js": ["src/polyfill/browser-polyfill.min.js", "src/content/content.js"],
+      "all_frames": true,
       "run_at": "document_idle"
     }
   ],
